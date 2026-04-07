@@ -1,63 +1,65 @@
 package org.example.service;
 
+import org.example.dao.RecetteDAO;
 import org.example.model.*;
 
 import java.util.*;
 
 public class RecetteService {
 
-    private List<Recette> recettes;
+    private final RecetteDAO dao;
 
-    public RecetteService(List<Recette> recettes){
-        this.recettes = recettes;
+    public RecetteService() {
+        this.dao = new RecetteDAO();
     }
 
-    public int calculerScore(Recette r, List<String> userIngredients){
+    // ─── CRUD (délègue au DAO) ────────────────────────────────────────────────
 
+    public boolean ajouterRecette(Recette r)     { return dao.save(r); }
+    public boolean modifierRecette(Recette r)    { return dao.update(r); }
+    public boolean supprimerRecette(int id)      { return dao.delete(id); }
+    public List<Recette> toutesLesRecettes()     { return dao.findAll(); }
+    public List<Recette> rechercher(String q)    { return dao.search(q); }
+
+    // ─── Scoring d'ingrédients ────────────────────────────────────────────────
+
+    public int calculerScore(Recette r, List<String> userIngredients) {
         int match = 0;
-
-        for(String ing : r.getIngredients()){
-            if(userIngredients.contains(ing)){
+        for (String ing : r.getIngredients()) {
+            if (userIngredients.stream()
+                    .anyMatch(u -> u.equalsIgnoreCase(ing.trim()))) {
                 match++;
             }
         }
-
         return match;
     }
 
-    public List<Recette> recommanderRecettes(
-            Mood mood,
-            Weather weather,
-            List<String> userIngredients,
-            int age){
+    // ─── Recommandation principale ────────────────────────────────────────────
 
+    public List<Recette> recommander(Mood mood, Weather weather,
+                                     List<String> userIngredients, int age) {
+
+        List<Recette> candidates = dao.findByMoodAndWeather(mood, weather);
         List<Recette> result = new ArrayList<>();
-        boolean alcoolBloque = false;
 
-        for(Recette r : recettes){
+        boolean noIngredients = userIngredients == null || userIngredients.isEmpty()
+                || (userIngredients.size() == 1 && userIngredients.get(0).isBlank());
 
-            if(r.isAlcool() && age <= 18){
-                alcoolBloque = true;
-                continue;
-            }
+        for (Recette r : candidates) {
+            if (r.isAlcool() && age < 18) continue;
 
-            if(r.getMood() == mood && r.getWeather() == weather){
-
-                int score = calculerScore(r,userIngredients);
-
-                if(score > 0){
+            if (noIngredients) {
+                result.add(r);
+            } else {
+                if (calculerScore(r, userIngredients) > 0) {
                     result.add(r);
                 }
             }
         }
 
-        result.sort((r1, r2) ->
-                calculerScore(r2,userIngredients)
-                        - calculerScore(r1,userIngredients)
-        );
-
-        if(alcoolBloque){
-            System.out.println("\n Recettes avec alcool ignorées (âge < 18)");
+        if (!noIngredients) {
+            result.sort((a, b) ->
+                    calculerScore(b, userIngredients) - calculerScore(a, userIngredients));
         }
 
         return result;

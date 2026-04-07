@@ -7,5 +7,9 @@
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
+    <orderEntry type="library" exported="" name="javaFx" level="project" />
+    <orderEntry type="library" exported="" name="sqlite-jdbc-3.45.1.0" level="project" />
+    <orderEntry type="library" exported="" name="slf4j-api-2.0.13" level="project" />
+    <orderEntry type="library" exported="" name="slf4j-simple-2.0.13" level="project" />
   </component>
 </module>
